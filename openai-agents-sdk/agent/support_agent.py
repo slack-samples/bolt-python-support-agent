@@ -97,6 +97,8 @@ logger = logging.getLogger(__name__)
 
 SLACK_MCP_URL = "https://mcp.slack.com/mcp"
 
+MAX_TURNS = 50
+
 casey_agent = Agent[CaseyDeps](
     name="Casey",
     instructions=CASEY_SYSTEM_PROMPT,
@@ -120,7 +122,9 @@ def run_casey(input_items, deps):
         return asyncio.run(_run_with_mcp(input_items, deps))
 
     logger.info("Slack MCP Server disabled (no user_token)")
-    return Runner.run_sync(casey_agent, input=input_items, context=deps)
+    return Runner.run_sync(
+        casey_agent, input=input_items, context=deps, max_turns=MAX_TURNS
+    )
 
 
 async def _run_with_mcp(input_items, deps):
@@ -133,4 +137,6 @@ async def _run_with_mcp(input_items, deps):
     )
     async with mcp_server:
         agent = casey_agent.clone(mcp_servers=[mcp_server])
-        return await Runner.run(agent, input=input_items, context=deps)
+        return await Runner.run(
+            agent, input=input_items, context=deps, max_turns=MAX_TURNS
+        )
