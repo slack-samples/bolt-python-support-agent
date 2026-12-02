@@ -104,17 +104,6 @@ async def run_casey_agent(
     deps: CaseyDeps,
     message_history: list[ai.messages.Message] | None = None,
 ) -> tuple[str, list[ai.messages.Message]]:
-    """Run the Casey agent, optionally connecting to the Slack MCP Server.
-
-    Args:
-        text: The user's message text.
-        deps: Dependencies for tools that need Slack API access.
-        message_history: Optional messages from earlier turns in the conversation.
-
-    Returns:
-        A tuple of (response_text, messages), where messages is the
-        conversation to store for the next turn.
-    """
     casey_deps_var.set(deps)
 
     tools = [
