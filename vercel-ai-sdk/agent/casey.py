@@ -105,7 +105,18 @@ async def run_casey_agent(
     message_history: list[ai.messages.Message] | None = None,
 ) -> tuple[str, list[ai.messages.Message]]:
     casey_deps_var.set(deps)
+    try:
+        return await _run(text, deps, message_history)
+    except ExceptionGroup as group:
+        failure = _only_error(group)
+    raise failure
 
+
+async def _run(
+    text: str,
+    deps: CaseyDeps,
+    message_history: list[ai.messages.Message] | None,
+) -> tuple[str, list[ai.messages.Message]]:
     tools = [
         add_emoji_reaction,
         check_system_status,
@@ -136,3 +147,10 @@ async def run_casey_agent(
 
     conversation = [message for message in stream.messages if message.role != "system"]
     return stream.output, conversation
+
+
+def _only_error(error: BaseException) -> BaseException:
+    """The error inside groups that hold just one, matching how the AI SDK unwraps its own."""
+    while isinstance(error, BaseExceptionGroup) and len(error.exceptions) == 1:
+        error = error.exceptions[0]
+    return error
