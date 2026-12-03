@@ -314,11 +314,7 @@ ruff format
 
 ### `app_oauth.py`
 
-`app_oauth.py` is an alternative entry point that runs the app in HTTP mode instead of Socket Mode. This is intended for deployments that use OAuth for app distribution. See the HTTP Mode section under Development for setup instructions.
-
-### `manifest_oauth.json`
-
-`manifest_oauth.json` is the app manifest configured for HTTP mode (Socket Mode disabled, with request URLs for event subscriptions and interactivity). Use this when setting up the app for HTTP mode instead of `manifest.json`.
+`app_oauth.py` is an alternative entry point that runs the app in HTTP mode instead of Socket Mode. This is intended for deployments that use OAuth for app distribution. See the OAuth HTTP Server section under Development for setup instructions.
 
 ### `/listeners`
 
@@ -332,15 +328,15 @@ Every incoming request is routed to a "listener". This directory groups each lis
 
 **`/listeners/actions`** — Handles interactive components:
 
-- `category_buttons.py` — Opens the issue submission modal when a category button is clicked.
-- `feedback.py` — Handles thumbs up/down feedback on Casey's responses.
+- `issue_buttons.py` — Opens the issue submission modal when a category button is clicked.
+- `feedback_buttons.py` — Handles thumbs up/down feedback on Casey's responses.
 
 **`/listeners/views`** — Handles view submissions and builds Block Kit views:
 
 - `issue_modal.py` — Processes modal submissions, starts a DM thread, and runs the agent.
 - `app_home_builder.py` — Constructs the App Home Block Kit view.
-- `modal_builder.py` — Constructs the issue submission modal.
-- `feedback_block.py` — Creates the feedback button block attached to responses.
+- `issue_modal_builder.py` — Constructs the issue submission modal.
+- `feedback_builder.py` — Creates the feedback button block attached to responses.
 
 ### `/agent`
 
@@ -348,7 +344,7 @@ The `casey.py` file configures the Claude Agent SDK with a system prompt, tools 
 
 The `deps.py` file defines the `CaseyDeps` dataclass passed to the agent at runtime, providing access to the Slack client and conversation context.
 
-The `tools` directory contains five IT support tools defined using the `@tool` decorator from the Claude Agent SDK.
+The `tools` directory contains seven IT support tools defined using the `@tool` decorator from the Claude Agent SDK.
 
 ### `/thread_context`
 
