@@ -1,7 +1,7 @@
 import logging
 import os
 
-from pydantic_ai import Agent
+from pydantic_ai import Agent, CancellationToken
 from pydantic_ai.mcp import MCPToolset
 
 from agent.deps import CaseyDeps
@@ -136,7 +136,12 @@ casey_agent = Agent(
 )
 
 
-def run_casey(text, deps, message_history=None):
+def run_casey(
+    text,
+    deps,
+    message_history=None,
+    cancellation_token: CancellationToken | None = None,
+):
     """Run the Casey agent, optionally connecting to the Slack MCP server."""
     toolsets = []
     if deps.user_token:
@@ -156,4 +161,5 @@ def run_casey(text, deps, message_history=None):
         deps=deps,
         message_history=message_history,
         toolsets=toolsets,
+        cancellation_token=cancellation_token,
     )
