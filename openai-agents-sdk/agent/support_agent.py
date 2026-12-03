@@ -1,7 +1,8 @@
 import asyncio
 import logging
+import threading
 
-from agents import Agent, Runner
+from agents import Agent, RunHooks, Runner
 from agents.mcp import MCPServerStreamableHttp
 
 from agent.deps import CaseyDeps
@@ -115,19 +116,35 @@ casey_agent = Agent[CaseyDeps](
 )
 
 
-def run_casey(input_items, deps):
+class StopHooks(RunHooks[CaseyDeps]):
+    def __init__(self, stopped: threading.Event):
+        self.stopped = stopped
+
+    async def on_llm_start(self, context, agent, system_prompt, input_items):
+        self._raise_if_stopped()
+
+    async def on_tool_start(self, context, agent, tool):
+        self._raise_if_stopped()
+
+    def _raise_if_stopped(self):
+        if self.stopped.is_set():
+            raise RuntimeError("The run was stopped")
+
+
+def run_casey(input_items, deps, stopped: threading.Event | None = None):
     """Run the Casey agent, optionally connecting to the Slack MCP server."""
+    hooks = StopHooks(stopped) if stopped else None
     if deps.user_token:
         logger.info("Slack MCP Server enabled (user_token present)")
-        return asyncio.run(_run_with_mcp(input_items, deps))
+        return asyncio.run(_run_with_mcp(input_items, deps, hooks))
 
     logger.info("Slack MCP Server disabled (no user_token)")
     return Runner.run_sync(
-        casey_agent, input=input_items, context=deps, max_turns=MAX_TURNS
+        casey_agent, input=input_items, context=deps, max_turns=MAX_TURNS, hooks=hooks
     )
 
 
-async def _run_with_mcp(input_items, deps):
+async def _run_with_mcp(input_items, deps, hooks: StopHooks | None = None):
     """Run the agent with the Slack MCP Server connected."""
     mcp_server = MCPServerStreamableHttp(
         params={
@@ -138,5 +155,5 @@ async def _run_with_mcp(input_items, deps):
     async with mcp_server:
         agent = casey_agent.clone(mcp_servers=[mcp_server])
         return await Runner.run(
-            agent, input=input_items, context=deps, max_turns=MAX_TURNS
+            agent, input=input_items, context=deps, max_turns=MAX_TURNS, hooks=hooks
         )

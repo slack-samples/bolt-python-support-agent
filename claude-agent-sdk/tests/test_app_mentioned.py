@@ -42,9 +42,32 @@ class TestAppMentioned:
                 say_stream=AsyncMock(
                     return_value=Mock(append=AsyncMock(), stop=AsyncMock())
                 ),
-                set_status=AsyncMock(),
             )
 
         assert fake_run_agent.call_args.kwargs["session_id"] is None
         assert session_store.get_session("C234", "1.0", "U456") == "session-2"
         assert session_store.get_session("C234", "1.0", "U123") == "session-1"
+
+    @pytest.mark.asyncio
+    async def test_mention_error_warns_and_leaves_processing(self):
+        say = AsyncMock()
+
+        with patch(
+            "listeners.events.app_mentioned.run_casey_agent",
+            AsyncMock(side_effect=Exception("test exception")),
+        ):
+            await handle_app_mentioned(
+                client=self.fake_client,
+                context=self.fake_context,
+                event={"channel": "C234", "text": "<@UBOT> hello", "ts": "t1"},
+                logger=test_logger,
+                say=say,
+                say_stream=AsyncMock(),
+            )
+
+        say.assert_awaited_once()
+        statuses = self.fake_client.agents_sessions_setStatus.call_args_list
+        assert [status.kwargs for status in statuses] == [
+            {"channel_id": "C234", "thread_ts": "t1", "status": "processing"},
+            {"channel_id": "C234", "thread_ts": "t1", "status": "active"},
+        ]

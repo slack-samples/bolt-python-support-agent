@@ -38,7 +38,6 @@ class TestMessage:
                 logger=test_logger,
                 say=Mock(),
                 say_stream=Mock(),
-                set_status=Mock(),
             )
         return fake_run_agent
 
@@ -92,7 +91,6 @@ class TestMessage:
                 logger=test_logger,
                 say=Mock(),
                 say_stream=Mock(),
-                set_status=Mock(),
             )
 
         assert conversation_store.get_history("C123", "1.0", "U123") == ["second"]
@@ -126,8 +124,30 @@ class TestMessage:
                 logger=test_logger,
                 say=Mock(),
                 say_stream=Mock(),
-                set_status=Mock(),
             )
 
         assert conversation_store.get_history("D123", "5.0", "U789") == ["second"]
         assert conversation_store.get_history("D123", "5.0", "UBOT") is None
+
+    def test_dm_error_warns_and_leaves_processing(self):
+        say = Mock()
+
+        with patch(
+            "listeners.events.message.run_casey",
+            Mock(side_effect=Exception("test exception")),
+        ):
+            handle_message(
+                client=self.fake_client,
+                context=self.fake_context,
+                event={"channel_type": "im", "text": "What's new?", "ts": "t1"},
+                logger=test_logger,
+                say=say,
+                say_stream=Mock(),
+            )
+
+        say.assert_called_once()
+        statuses = self.fake_client.agents_sessions_setStatus.call_args_list
+        assert [status.kwargs for status in statuses] == [
+            {"channel_id": "C123", "thread_ts": "t1", "status": "processing"},
+            {"channel_id": "C123", "thread_ts": "t1", "status": "active"},
+        ]

@@ -290,6 +290,8 @@ Once Casey is running, there are several ways to interact:
 
 **Assistant Panel** — Click _Add Agent_ in the top-right corner of Slack, select Casey from the list, then pick a suggested prompt or type a message.
 
+**Stop button** — While Casey is thinking, click the stop button on its loading indicator. Casey interrupts the run, confirms the stop in the thread, and posts no reply.
+
 Casey will add a :white_check_mark: reaction when it believes an issue has been resolved, and occasionally adds a contextual emoji reaction to keep things friendly.
 
 ### Linting
@@ -326,6 +328,7 @@ Every incoming request is routed to a "listener". This directory groups each lis
 
 **`/listeners/events`** — Handles incoming events:
 
+- `agent_session_stopped.py` — Stops the thread's runs when the stop button is pressed.
 - `app_home_opened.py` — Publishes the App Home view with category buttons.
 - `app_mentioned.py` — Responds to `@Casey` mentions in channels.
 - `message.py` — Responds to direct messages from users.
@@ -353,6 +356,8 @@ The `tools` directory contains five IT support tools defined using the `@tool` d
 ### `/thread_context`
 
 The `store.py` file implements a thread-safe in-memory session ID store, keyed by channel, thread, and user, so each person in a thread has their own conversation. The Claude Agent SDK manages conversation history server-side via sessions, so only session IDs need to be tracked locally for resuming conversations.
+
+The `runs.py` file tracks each in-flight run by channel and thread with an `asyncio.Event`, which the stop button sets to interrupt the Claude Agent SDK client. A stop ends only the runs for messages from before it, so a message sent after the stop still gets an answer.
 
 ## Troubleshooting
 

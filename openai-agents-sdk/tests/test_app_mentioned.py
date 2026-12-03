@@ -42,9 +42,31 @@ class TestAppMentioned:
                 logger=test_logger,
                 say=Mock(),
                 say_stream=Mock(),
-                set_status=Mock(),
             )
 
         assert fake_run_agent.call_args.args[0] == "what did you find?"
         assert conversation_store.get_history("C234", "1.0", "U456") == ["second"]
         assert conversation_store.get_history("C234", "1.0", "U123") == ["first"]
+
+    def test_mention_error_warns_and_leaves_processing(self):
+        say = Mock()
+
+        with patch(
+            "listeners.events.app_mentioned.run_casey",
+            Mock(side_effect=Exception("test exception")),
+        ):
+            handle_app_mentioned(
+                client=self.fake_client,
+                context=self.fake_context,
+                event={"channel": "C234", "text": "<@UBOT> hello", "ts": "t1"},
+                logger=test_logger,
+                say=say,
+                say_stream=Mock(),
+            )
+
+        say.assert_called_once()
+        statuses = self.fake_client.agents_sessions_setStatus.call_args_list
+        assert [status.kwargs for status in statuses] == [
+            {"channel_id": "C234", "thread_ts": "t1", "status": "processing"},
+            {"channel_id": "C234", "thread_ts": "t1", "status": "active"},
+        ]
